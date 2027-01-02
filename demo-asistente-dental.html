@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo: Sofi, asistente de citas</title>
+<style>
+:root{--bg:#e6f1f0;--sur:#fff;--tx:#12333a;--ac:#0b6e78;--yo:#cdeedd}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:auto}
+header{background:var(--ac);color:#fff;padding:12px 16px}
+header b{font-size:1.15rem}header small{display:block}
+#chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{background:var(--sur);padding:9px 12px;border-radius:14px 14px 14px 3px;max-width:85%;white-space:pre-line;align-self:flex-start}
+.m.yo{background:var(--yo);align-self:flex-end;border-radius:14px 14px 3px 14px}
+#op{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+button{font:inherit;border:1px solid var(--ac);background:var(--sur);color:var(--ac);border-radius:20px;padding:7px 12px}
+form{display:flex;gap:8px;padding:8px 12px 12px}
+input{flex:1;min-width:0;font:inherit;padding:10px 14px;border:1px solid #9bbcbc;border-radius:22px}
+form button{background:var(--ac);color:#fff}
+</style></head><body>
+<header><b>Sofi, consultorio Sonrisa Clara</b><small>Demo con datos ficticios y respuestas programadas. No envía ni guarda nada.</small></header>
+<div id="chat" aria-live="polite"></div>
+<div id="op"></div>
+<form id="f"><input id="t" autocomplete="off" aria-label="Tu mensaje" placeholder="Escribe como paciente"><button>Enviar</button></form>
+<script>
+const chat=document.getElementById('chat'),op=document.getElementById('op'),t=document.getElementById('t');
+let paso='',hora='';
+const INICIO=['Precio de extracción','Tengo dolor','Quiero una cita','Está muy caro'];
+const HORAS=['Martes 11:00','Martes 17:00','Jueves 12:30','Sábado 10:00'];
+function burbuja(txt,yo){const d=document.createElement('div');d.className='m'+(yo?' yo':'');d.textContent=txt;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function opciones(l){op.textContent='';l.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=()=>enviar(x);op.appendChild(b)})}
+function sofi(txt,l=[]){burbuja(txt);opciones(l)}
+function responder(orig){
+ const s=orig.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const x=s.replace(/\b(no tengo|sin|ni)\s+(fiebre|hinchazon|dolor)/g,'');
+ if(/respirar|tragar|\bojo\b|cuello|abrir la boca|sangr.*(no para|mucho)|golpe/.test(x)){paso='';return sofi('⚠️ Eso necesita atención inmediata. Ve a urgencias ya, sin esperar cita. También paso tu caso a una persona del equipo.')}
+ if(/dolor|duele|hinchad|hinchazon|inflama|fiebre/.test(x)){paso='nombreHoy';return sofi('Lamento que estés así. Queremos verte hoy mismo y paso tu caso al equipo.\n\nSi no podemos atenderte hoy, o te cuesta respirar o tragar, ve a urgencias.\n\n¿Me das tu nombre y a qué hora puedes llegar?')}
+ if(/tomo|medicamento|antibiotico|pastilla|receta/.test(s))return sofi('Por aquí no puedo recetar. Eso lo decide el dentista al revisarte.',['Quiero una cita']);
+ if(paso==='nombreHoy'||paso==='nombre'){const cuando=paso==='nombre'?'el '+hora.toLowerCase():'hoy';paso='';return sofi('Gracias. Anoté tu solicitud para '+cuando+':\n"'+orig+'"\n\nTodavía no está confirmada; el equipo te avisa por aquí.'+(cuando==='hoy'?' Si no te confirman pronto o empeoras, ve a urgencias.':''))}
+ const h=HORAS.find(h=>s.includes(h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
+ if(h){hora=h;paso='nombre';return sofi('Perfecto, '+h.toLowerCase()+'. ¿Me das tu nombre y el motivo de la cita?')}
+ if(/caro|pensar|despues/.test(s))return sofi('Te entiendo. Puedes empezar con la valoración ($300), que se descuenta si haces el tratamiento. Así sabes el costo exacto antes de decidir.',['Quiero una cita']);
+ if(/cancel|no voy a poder|no puedo ir|reagend/.test(s))return sofi('No te preocupes. ¿Cuál de estos horarios te queda?',HORAS);
+ if(/limpieza/.test(s))return sofi('La limpieza cuesta $600. ¿Quieres agendar?',['Quiero una cita']);
+ if(/resina|caries/.test(s))return sofi('La resina empieza en $800, según la valoración.',['Quiero una cita']);
+ if(/blanque/.test(s))return sofi('El blanqueamiento cuesta $2,800.',['Quiero una cita']);
+ if(/extrac|muela|juicio|sacar/.test(s))return sofi('La extracción de muela del juicio empieza en $2,500, según la valoración ($300, se descuenta).\n\n¿Tienes dolor o hinchazón?',['Tengo dolor','No, quiero una cita']);
+ if(/cita|agendar|horario/.test(s))return sofi('Atendemos de lunes a viernes de 10 a 19 h y sábados de 10 a 14 h. Estos horarios de ejemplo están libres:',HORAS);
+ sofi('Eso lo confirmo con el equipo. ¿Te ayudo con algo de esto?',INICIO);
+}
+function enviar(v){burbuja(v,true);opciones([]);responder(v)}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=t.value.trim();if(v){t.value='';enviar(v)}};
+sofi('¡Hola! 👋 Soy Sofi, asistente virtual del consultorio Sonrisa Clara. ¿En qué te puedo ayudar?',INICIO);
+</script></body></html>
