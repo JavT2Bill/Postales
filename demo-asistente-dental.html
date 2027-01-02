@@ -17,8 +17,19 @@ button{font:inherit;border:1px solid var(--ac);background:var(--sur);color:var(-
 form{display:flex;gap:8px;padding:8px 12px 12px}
 input{flex:1;min-width:0;font:inherit;padding:10px 14px;border:1px solid #9bbcbc;border-radius:22px}
 form button{background:var(--ac);color:#fff}
+body{box-shadow:0 0 40px #0b6e7833;background:#eef6f4 radial-gradient(#0b6e7818 1.5px,transparent 1.5px) 0 0/22px 22px}
+header{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#084c61,#0b8a83)}
+.av{flex:none;width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:26px}
+header small{opacity:.9;font-size:.78rem}
+.m{box-shadow:0 1px 3px #0002;animation:in .25s}
+.m time{display:block;text-align:right;font-size:.68rem;opacity:.55;margin-top:2px}
+.esc{opacity:.7;font-style:italic}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.m{animation:none}}
+button{cursor:pointer;font-weight:600;box-shadow:0 1px 3px #0001}
+form{background:#fff}
 </style></head><body>
-<header><b>Sofi, consultorio Sonrisa Clara</b><small>Demo con datos ficticios y respuestas programadas. No envía ni guarda nada.</small></header>
+<header><div class="av" aria-hidden="true">🦷</div><div><b>Sofi, consultorio Sonrisa Clara</b><small>Demo con datos ficticios y respuestas programadas. No envía ni guarda nada.</small></div></header>
 <div id="chat" aria-live="polite"></div>
 <div id="op"></div>
 <form id="f"><input id="t" autocomplete="off" aria-label="Tu mensaje" placeholder="Escribe como paciente"><button>Enviar</button></form>
@@ -27,9 +38,11 @@ const chat=document.getElementById('chat'),op=document.getElementById('op'),t=do
 let paso='',hora='';
 const INICIO=['Precio de extracción','Tengo dolor','Quiero una cita','Está muy caro'];
 const HORAS=['Martes 11:00','Martes 17:00','Jueves 12:30','Sábado 10:00'];
-function burbuja(txt,yo){const d=document.createElement('div');d.className='m'+(yo?' yo':'');d.textContent=txt;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function burbuja(txt,yo){const d=document.createElement('div');d.className='m'+(yo?' yo':'');d.textContent=txt;const h=document.createElement('time');h.textContent=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});d.appendChild(h);chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
 function opciones(l){op.textContent='';l.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=()=>enviar(x);op.appendChild(b)})}
-function sofi(txt,l=[]){burbuja(txt);opciones(l)}
+let ocupado=false;
+function sofi(txt,l=[]){ocupado=true;const e=document.createElement('div');e.className='m esc';e.textContent='Sofi está escribiendo…';chat.appendChild(e);chat.scrollTop=chat.scrollHeight;
+setTimeout(()=>{e.remove();burbuja(txt);opciones(l);chat.scrollTop=chat.scrollHeight;ocupado=false},800)}
 function responder(orig){
  const s=orig.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const x=s.replace(/\b(no tengo|sin|ni)\s+(fiebre|hinchazon|dolor)/g,'');
@@ -48,7 +61,7 @@ function responder(orig){
  if(/cita|agendar|horario/.test(s))return sofi('Atendemos de lunes a viernes de 10 a 19 h y sábados de 10 a 14 h. Estos horarios de ejemplo están libres:',HORAS);
  sofi('Eso lo confirmo con el equipo. ¿Te ayudo con algo de esto?',INICIO);
 }
-function enviar(v){burbuja(v,true);opciones([]);responder(v)}
-document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=t.value.trim();if(v){t.value='';enviar(v)}};
+function enviar(v){if(ocupado)return;burbuja(v,true);opciones([]);responder(v)}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=t.value.trim();if(v&&!ocupado){t.value='';enviar(v)}};
 sofi('¡Hola! 👋 Soy Sofi, asistente virtual del consultorio Sonrisa Clara. ¿En qué te puedo ayudar?',INICIO);
 </script></body></html>
